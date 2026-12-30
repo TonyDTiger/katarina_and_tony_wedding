@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scroll to launch</title>
+<meta name="claude:search" content="A retro pixel-art rocket launch animation. Scroll upward to watch two astronauts board and lift a Saturn V rocket off the pad, through the layers of the atmosphere into Earth orbit and on to lunar orbit, with an altitude readout, clouds, stars and booster separation.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--shade:#1d1650;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--shade);color:var(--ink);font-family:"Pixelify Sans",system-ui,sans-serif}
+canvas{image-rendering:pixelated;position:fixed;inset:0;width:100%;height:100%}
+#track{height:1250vh;position:relative}
+#hud{position:fixed;left:6vw;top:calc(24px + env(safe-area-inset-top,0px));text-shadow:0 1px 8px var(--shade);pointer-events:none;max-width:min(18rem,max(9rem,calc(50vw - 48px)))}
+#alt{font-size:clamp(2rem,7vw,3.5rem);font-weight:700;font-variant-numeric:tabular-nums}
+#layer{font-weight:700;margin:.2rem 0}
+#note{line-height:1.5;margin:0;font-size:.9rem}
+#open{position:fixed;right:6vw;top:calc(24px + env(safe-area-inset-top,0px));color:#fff;font-weight:700;font-size:1.2rem;text-shadow:0 1px 8px #1d1650}
+dialog{box-sizing:border-box;width:min(30rem,94vw);max-height:90%;overflow:auto;overscroll-behavior:contain;background:#1d1650;color:#fff;border:4px solid #ff9bd5;padding:1.2rem;font-family:inherit}
+dialog::backdrop{background:#080620cc}
+fieldset{border:0;padding:0;margin:0 0 1rem}legend{font-weight:700;color:#ff9bd5}
+label{display:block;margin-top:.6rem;font-size:.9rem}
+input,select,textarea,button{box-sizing:border-box;font:inherit;font-size:1rem;padding:.5rem;border:2px solid #8fa8e8;background:#fff;color:#1d1650}
+input,select,textarea{width:100%}button{margin-right:.5rem;cursor:pointer}[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A rocket climbing from the ground into space"></canvas>
+<div id="track"></div>
+<div id="hud" aria-live="polite"><div id="alt"></div><p id="layer"></p><p id="note"></p></div>
+<a id="open" href="#rsvp">RSVP</a>
+<dialog id="dlg" aria-label="RSVP">
+<form id="f">
+<fieldset><legend>Guest and party</legend>
+<label>First name<input name="firstName" required autocomplete="given-name"></label>
+<label>Last name<input name="lastName" required autocomplete="family-name"></label>
+<label>Email<input name="email" type="email" required autocomplete="email"></label>
+<label>Household/Party ID (from your invitation)<input name="partyId"></label></fieldset>
+<fieldset><legend>Attendance</legend>
+<label>Status<select name="status" required><option value="">Choose one</option><option>Attending</option><option>Declined</option></select></label>
+<div id="going"><label>Plus one name (optional)<input name="plusOne"></label>
+<label>Total party count, including you<input name="count" type="number" min="1" max="10" value="1" required></label></div></fieldset>
+<fieldset id="food"><legend>Logistics</legend>
+<label>Meal choice<select name="meal" required><option value="">Choose one</option><option>Chicken</option><option>Fish</option><option>Vegetarian</option></select></label>
+<label>Dietary restrictions or allergies<textarea name="diet" rows="2"></textarea></label></fieldset>
+<p id="msg" role="status"></p>
+<button type="submit">Send RSVP</button><button type="button" id="close">Close</button>
+</form>
+</dialog>
+<script>
+// Paste your form service URL here once the page is hosted on your own site
+const ENDPOINT='https://script.google.com/macros/s/AKfycbyO5gnTQxcKFZjXrl7xVd6PK9uC6yEZK-NXzCm4AQewhjvB6DrGUJXNPFCX-CKWB4ea/exec';
+{const d=document.getElementById('dlg'),f=document.getElementById('f'),msg=document.getElementById('msg'),el=f.elements;
+document.getElementById('open').onclick=e=>{e.preventDefault();d.showModal();document.documentElement.style.overflow='hidden'};
+document.getElementById('close').onclick=()=>d.close();
+d.onclose=()=>document.documentElement.style.overflow='';
+el.status.onchange=()=>{const no=el.status.value==='Declined';for(const id of ['going','food']){const n=document.getElementById(id);n.hidden=no;n.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=no)}};
+f.onsubmit=async e=>{e.preventDefault();
+if(!ENDPOINT){msg.textContent='Preview only: your RSVP has not been sent or saved.';return}
+msg.textContent='Sending…';
+try{const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(f))});
+if(!r.ok||!(await r.json()).ok)throw 0;msg.textContent='Thank you. Your RSVP was sent.'}
+catch{msg.textContent='Your RSVP did not send. Please try again.'}}}
+</script>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// progress, altitude km, name, note, sky top, middle, horizon
+const S=[
+[0,0,'Launch pad','Scroll up to lift off.',[92,142,205],[176,152,224],[244,160,214]],
+[.2,12,'Troposphere','Nearly all weather happens down here.',[80,120,196],[160,136,220],[232,150,214]],
+[.4,50,'Stratosphere','Home of the ozone layer.',[50,58,142],[108,86,178],[196,112,196]],
+[.6,85,'Mesosphere','Most meteors burn up in this layer.',[28,26,86],[56,40,120],[118,66,150]],
+[.75,100,'Kármán line','A common marker for where space begins.',[14,12,52],[28,20,76],[62,36,104]],
+[1,400,'Low Earth orbit','About the height of the Space Station.',[8,6,30],[14,10,46],[30,20,70]]];
+let W,H,p=0,last='',spin=0;
+const stars=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()]);
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=v=>Math.max(0,Math.min(1,v));
+const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)|0);
+const R=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
+// one art pixel is about 3-4 screen pixels
+function size(){const u=Math.max(2,Math.min(innerWidth/150,innerHeight/190));W=c.width=Math.ceil(innerWidth/u);H=c.height=Math.ceil(innerHeight/u)}
+function blob(col,cx,cy,r){for(let y=-r;y<=r;y+=2){const w=Math.round(Math.sqrt(r*r-y*y)/2)*2;R(col,cx-w,cy+y,w*2,2)}}
+function cloud(cx,cy,r){const q=[[0,0,1],[-.9,.4,.7],[.9,.35,.75],[.3,-.6,.6]];
+[['#ffc9a8',0,-3],['#ee8fd0',0,0],['#a979dc',2,4]].forEach(l=>q.forEach(b=>blob(l[0],cx+b[0]*r+l[1],cy+b[1]*r+l[2],Math.round(b[2]*r))))}
+function hills(col,base,amp,seed){for(let i=0;i<W;i+=2){const edge=Math.abs(i/W-.5)*2;
+const h=amp*edge*edge+((Math.sin(i*.11+seed)+Math.sin(i*.29+seed*2))*3|0)+8;R(col,i,base-h,2,h+400)}}
+// half-width bands, centred on the rocket, with a shaded right side
+const B=(y,h,w,col='#f4f4fa')=>{R('#1d1650',-w-1,y,w*2+2,h);R(col,-w,y,w*2,h);R(col==='#f4f4fa'?'#c3c6e0':'#2b2b45',w-3,y,3,h)};
+const taper=(y,h,w1,w2)=>{for(let i=0;i<h;i++)B(y+i,1,Math.round(lerp(w1,w2,i/h)))};
+const K='#4a4c66';
+const glyph={U:'101101101101111',S:'111100111001111',A:'010101111101101'};
+const word=(w,a,b)=>[...w].forEach((ch,n)=>[...glyph[ch]].forEach((v,i)=>{if(+v)R('#e0325a',a+i%3,b+n*6+(i/3|0),1,1)}));
+function flame(y,t,w){const n=calm?0:(t/70|0)%3;
+[['#ff6fae',w,26],['#ffb14a',w*.7,21],['#fff3a0',w*.45,15],['#fff',w*.2,8]].forEach(f=>{for(let i=0;i<f[2]+n*2;i+=2){const v=Math.max(1,f[1]*(1-i/(f[2]+n*2))+(i+n)%3);R(f[0],-v,y+i,v*2,2)}})}
+// feet at (ax,gy); dir is 1 facing right, -1 facing left
+function astro(ax,gy,dir,step,woman){
+x.save();x.translate(Math.round(ax),Math.round(gy));x.scale(dir,1);
+const l=step%2?2:0;
+R('#1d1650',-4-l,-5,4,5);R('#1d1650',l,-5,4,5);R('#f4f4fa',-3-l,-5,2,4);R('#f4f4fa',1+l,-5,2,4);
+R('#1d1650',-7,-13,3,8);R('#8fa8e8',-6,-12,2,6);
+R('#1d1650',-5,-13,10,9);R('#f4f4fa',-4,-12,8,7);R(woman?'#e0567f':'#3a6bd0',-4,-9,8,2);
+R('#1d1650',-5,-22,10,10);R('#bfefff',-4,-21,8,8);
+R('#f1b991',-1,-19,4,5);R('#1d1650',2,-18,1,1);
+const hair=woman?'#08070c':'#4a2c20';R(hair,-2,-20,5,2);R(hair,-3,-19,2,woman?7:3);
+x.restore()}
+// shiba face, 10 art pixels wide, centred on (a,b)
+function shiba(a,b){const O='#e8892f',C='#fff0d6',D='#1d1650';
+R(O,a-5,b-6,3,4);R(O,a+2,b-6,3,4);R(C,a-4,b-4,1,2);R(C,a+3,b-4,1,2);
+R(O,a-5,b-3,10,7);R(C,a-5,b+1,3,3);R(C,a+2,b+1,3,3);R(C,a-2,b,4,4);
+R(C,a-3,b-2,2,1);R(C,a+1,b-2,2,1);R(D,a-3,b-1,2,2);R(D,a+1,b-1,2,2);R(D,a-1,b+1,2,1);R('#e0567f',a-1,b+3,2,1)}
+function porthole(a,b){blob('#1d1650',a,b,6);blob('#8fa8e8',a,b,5);blob('#1d1650',a,b,4);
+const O='#e8892f',C='#fff0d6',D='#1d1650';
+R(O,a-3,b-3,2,2);R(O,a+1,b-3,2,2);R(O,a-3,b-1,6,4);R(C,a-2,b+1,4,2);R(D,a-2,b,1,1);R(D,a+1,b,1,1);R(D,a-1,b+1,2,1)}
+function draw(t){
+const q=clamp(1-scrollY/(document.documentElement.scrollHeight-innerHeight));
+const walk=clamp(q/.1);p=clamp((q-.1)/.52);const m=clamp((q-.62)/.38);
+let i=0;while(i<S.length-2&&p>S[i+1][0])i++;
+const a=S[i],b=S[i+1],k=clamp((p-a[0])/(b[0]-a[0]));
+const sky=[4,5,6].map(n=>mix(a[n],b[n],k));
+// banded sky
+for(let n=0;n<24;n++){const f=n/23*2,j=f<1?0:1;R(`rgb(${mix(sky[j],sky[j+1],f-j)})`,0,n*H/24,W,H/24+1)}
+x.globalAlpha=.35+.65*clamp(p*2);
+stars.forEach(s=>{const y=(s[1]*H+p*H*s[2])%H,a=s[0]*W;R('#fff',a,y,1,1);if(s[2]>.9){R('#fff',a-1,y,3,1);R('#fff',a,y-1,1,3)}});
+x.globalAlpha=1;
+// clouds sweep downward
+if(p<.6)for(let n=0;n<10;n++){const y=H*(.5-n*.28)+p*H*6;if(y>-60&&y<H+60)cloud((n%2?.04:.96)*W,y,16+n%3*5)}
+const e=clamp((p-.65)*3);
+if(e){const k=clamp(m/.6),r=Math.max(9,Math.round(W*1.3*Math.pow(9/(W*1.3),k))),cx=lerp(W/2,W*.18,k),y=lerp(H*(1.15-.25*e),H*.84,k)+r;
+blob('#ff9bd5',cx,y-2,r+2);blob('#62d6f0',cx,y-1,r+1);blob('#3a4bb0',cx,y+2,r);if(k>.8){blob('#6fd6a0',cx-3,y,4);R('#fff',cx-2,y-5,6,2)}}
+const gy=H*.88+p*H*5;
+if(gy<H+90){hills('#6b58b0',gy,62,1);hills('#35397e',gy+4,40,4);
+R('#252358',0,gy,W,400);R('#8a7ad0',W/2-24,gy,48,3);
+for(let n=0;n<14;n++)R(n%2?'#ff9bd5':'#62d6f0',W/2+Math.sin(n*5)*n*4,gy+5+n,10-n%5,1)}
+const go=p>.004,s1=clamp((p-.5)/.16),s2=clamp((p-.78)/.14);
+const shake=calm||!go||p>.5?0:(t/80|0)%2;
+if(m<.22){x.save();x.translate(Math.round(W/2)+shake,Math.round(lerp(H*.88-6,H*.76,clamp(p/.15))));
+// first stage (S-IC)
+x.save();x.translate(Math.round(s1*14),Math.round(s1*H));
+if(go&&!s1)flame(4,t,10);
+for(const n of [-7,0,7]){R('#1d1650',n-3,0,6,5);R(K,n-2,0,4,4)}
+B(-40,40,9);B(-40,5,9,K);R(K,-3,-18,3,18);R(K,6,-18,3,18);
+for(let i=0;i<9;i++){R('#f4f4fa',-10-i/2,-9+i,i/2+1,1);R('#c3c6e0',9,-9+i,i/2+1,1)}
+word('USA',-1,-19);
+x.restore();
+// second stage (S-II)
+x.save();x.translate(Math.round(-s2*14),Math.round(s2*H));
+if(go&&s1&&!s2)flame(-40,t,7);
+B(-68,28,9);B(-45,5,9,K);R('#f4f4fa',-3,-45,6,5);
+R('#3a4bb0',-6,-58,4,2);R('#e0325a',-6,-56,6,2);R('#3a4bb0',2,-58,4,2);R('#e0325a',2,-56,6,2);
+x.restore();
+// third stage, spacecraft and escape tower
+if(go&&s2)flame(-68,t,5);
+taper(-76,8,6,9);B(-90,14,6);B(-93,3,6,K);
+taper(-101,8,3,6);B(-104,3,3,K);taper(-110,6,1,3);
+R('#e0325a',-1,-117,2,7);R('#f4f4fa',0,-124,1,7);
+if(walk>=.96&&m<.22)porthole(0,-83);
+x.restore();
+if(p<.004){
+const gy=H*.88,f=clamp(walk/.7),gap=lerp(lerp(W/2-9,11,f),2,clamp((walk-.88)/.06)),step=Math.floor(f*24);
+if(walk<.96){R('#1d1650',-6+W/2,gy-22,12,22);R('#ffe37a',-5+W/2,gy-21,10,21)}
+if(walk<.96){const a=Math.round(W/2),O='#e8892f',C='#fff0d6';
+R(O,a-4,gy-8,8,8);R(C,a-2,gy-7,4,7);R(C,a-4,gy-2,2,2);R(C,a+2,gy-2,2,2);R(O,a+4,gy-6,2,4);shiba(a,gy-12)}
+x.globalAlpha=1-clamp((walk-.89)/.06);
+if(x.globalAlpha){astro(W/2-gap,gy,1,step,false);astro(W/2+gap,gy,-1,step,true)}
+x.globalAlpha=1;
+if(walk>.7&&walk<.93){const hy=gy-34-clamp((walk-.7)/.2)*10;
+['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,j)=>[...row].forEach((v,i)=>{if(+v)R('#ff3d6e',W/2-7+i*2,hy+j*2,2,2)}))}
+}}
+if(m>.2){
+const k=clamp((m-.2)/.5),mr=Math.round(lerp(3,Math.min(W,H)*.2,k*k)),mx=Math.round(W/2),my=Math.round(lerp(H*.22,H*.52,k));
+const orbit=clamp((m-.7)/.3),ox=Math.min(mr*1.7,W*.44),oy=mr*.6;
+spin=m>.7&&!calm?spin+.01:0;
+const an=orbit*Math.PI*4+spin;
+let sx=mx+Math.cos(an)*ox,sy=my+Math.sin(an)*oy,dir=Math.atan2(Math.cos(an)*oy,-Math.sin(an)*ox);
+if(m<.7){const f=clamp((m-.22)/.48);sx=lerp(W/2,mx+ox,f);sy=lerp(H*.66,my,f);dir=lerp(-Math.PI/2,Math.atan2(my-H*.66,mx+ox-W/2),Math.min(1,f*3));if(f>.85)dir=lerp(dir,Math.PI/2,(f-.85)/.15)}
+const moon=()=>{blob('#8d8fb8',mx,my,mr);blob('#cfd0e8',mx-1,my-1,mr-2);
+[[-.4,-.3,.2],[.35,.1,.26],[-.1,.5,.15],[.3,-.5,.1]].forEach(c=>blob('#a5a7cc',mx+c[0]*mr,my+c[1]*mr,Math.round(c[2]*mr)))};
+const craft=()=>{x.save();x.translate(Math.round(sx),Math.round(sy));x.rotate(dir+Math.PI/2);
+if(m<.3)flame(8,t,3);
+R('#1d1650',-8,-7,16,15);R('#dfe2f4',-7,-6,14,13);R('#8fa8e8',4,-6,3,13);
+for(let i=0;i<6;i++)R('#f4f4fa',-2-i,-13+i,4+i*2,1);
+R('#4a4c66',-3,8,6,3);x.restore()};
+if(m>.7){x.fillStyle='#62d6f0';for(let n=0;n<48;n++)if(n%2)R('#62d6f0',mx+Math.cos(n/48*6.283)*ox,my+Math.sin(n/48*6.283)*oy,1,1)}
+if(m>.7&&Math.sin(an)<0){craft();moon()}else{moon();craft()}}
+const cur=S[p>=1?S.length-1:i];
+$('alt').textContent=Math.round(lerp(a[1],b[1],k))+' km';
+let name=cur[2],note=cur[3];
+if(walk<1){name=walk<.96?'Crew boarding':'Hatch closed';note=walk<.96?'Scroll up to walk the astronauts aboard.':'Keep scrolling up to lift off.'}
+if(m>.7){$('alt').textContent='110 km';name='Lunar orbit';note='Height above the Moon. Apollo orbited at about this altitude.'}
+else if(m>.02){const f=clamp((m-.22)/.48);$('alt').textContent=Math.round(lerp(400,384400,f)).toLocaleString('en-US')+' km';
+name=m<.22?'Translunar injection':'Coasting to the Moon';note=m<.22?'An engine burn sends the spacecraft out of Earth orbit.':'Distance from Earth. Apollo took about three days.'}
+note=walk<1?'It began in a professional work network, where neither of us expected to find our forever. We got to chatting, and something clicked!'
+:m>=.22?'Now we get to say "I do," and we\'re so happy you\'re here to celebrate with us.'
+:m<=.02&&S.indexOf(cur)<2?'Our first date, in October 2021, was at a boba store. Neither of us was ready to say goodbye, so we made it last a little longer over ice cream under the open sky.'
+:'One date became many, and along the way, we became each other\'s home.';
+if(name!==last){last=name;$('layer').textContent=name;$('note').textContent=note}
+requestAnimationFrame(draw);
+}
+addEventListener('resize',size);size();
+history.scrollRestoration='manual';
+const toPad=()=>scrollTo(0,document.documentElement.scrollHeight);
+toPad();addEventListener('load',()=>{toPad();requestAnimationFrame(draw)});
+</script>
+</body>
+</html>
