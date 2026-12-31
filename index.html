@@ -51,14 +51,12 @@ a.play().then(()=>touched=true).catch(()=>{})}
 <fieldset><legend>Guest and party</legend>
 <label>First name<input name="firstName" required autocomplete="given-name"></label>
 <label>Last name<input name="lastName" required autocomplete="family-name"></label>
-<label>Email<input name="email" type="email" required autocomplete="email"></label>
-<label>Household/Party ID (from your invitation)<input name="partyId"></label></fieldset>
+<label>Email<input name="email" type="email" required autocomplete="email"></label></fieldset>
 <fieldset><legend>Attendance</legend>
 <label>Status<select name="status" required><option value="">Choose one</option><option>Attending</option><option>Declined</option></select></label>
-<div id="going"><label>Plus one name (optional)<input name="plusOne"></label>
-<label>Total party count, including you<input name="count" type="number" min="1" max="10" value="1" required></label></div></fieldset>
+<div id="going"><label>Total party count, including you<input name="count" type="number" min="1" max="10" value="1" required></label>
+<div id="guests"></div></div></fieldset>
 <fieldset id="food"><legend>Logistics</legend>
-<label>Meal choice<select name="meal" required><option value="">Choose one</option><option>Chicken</option><option>Fish</option><option>Vegetarian</option></select></label>
 <label>Dietary restrictions or allergies<textarea name="diet" rows="2"></textarea></label></fieldset>
 <p id="msg" role="status"></p>
 <button type="submit">Send RSVP</button><button type="button" id="close">Close</button>
@@ -72,10 +70,23 @@ document.getElementById('open').onclick=e=>{e.preventDefault();d.showModal();doc
 document.getElementById('close').onclick=()=>d.close();
 d.onclose=()=>document.documentElement.style.overflow='';
 el.status.onchange=()=>{const no=el.status.value==='Declined';for(const id of ['going','food']){const n=document.getElementById(id);n.hidden=no;n.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=no)}};
+// one name box and one meal box for each person in the party
+const list=document.getElementById('guests');
+const own=()=>{const i=list.querySelector('input');if(i&&!i.dataset.edited)i.value=(el.firstName.value+' '+el.lastName.value).trim()};
+const guests=()=>{const n=Math.min(10,Math.max(1,Math.floor(+el.count.value)||1));
+while(list.children.length>n)list.lastChild.remove();
+while(list.children.length<n){const k=list.children.length+1,row=document.createElement('div');
+row.innerHTML='<label>Guest '+k+' name'+(k===1?' (you)':'')+'<input required></label><label>Guest '+k+' meal choice<select required><option value="">Choose one</option><option>Chicken</option><option>Fish</option><option>Vegetarian</option></select></label>';
+list.append(row)}own()};
+el.count.oninput=guests;el.firstName.addEventListener('input',own);el.lastName.addEventListener('input',own);
+list.oninput=e=>e.target.dataset.edited=1;guests();
 f.onsubmit=async e=>{e.preventDefault();
 if(!ENDPOINT){msg.textContent='Preview only: your RSVP has not been sent or saved.';return}
 msg.textContent='Sending…';
-try{const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(f))});
+const data=new URLSearchParams(new FormData(f));
+if(el.status.value==='Attending'){const all=s=>[...list.querySelectorAll(s)].map(i=>i.value.replace(/;/g,',').trim()).join('; ');
+data.set('plusOne',all('input'));data.set('meal',all('select'))}
+try{const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:data});
 if(!r.ok||!(await r.json()).ok)throw 0;msg.textContent='Thank you. Your RSVP was sent.'}
 catch{msg.textContent='Your RSVP did not send. Please try again.'}}}
 </script>
