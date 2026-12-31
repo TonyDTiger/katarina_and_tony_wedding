@@ -5,23 +5,23 @@
 <title>Scroll to launch</title>
 <meta name="claude:search" content="A retro pixel-art rocket launch animation. Scroll upward to watch two astronauts board and lift a Saturn V rocket off the pad, through the layers of the atmosphere into Earth orbit and on to lunar orbit and a Moon landing, with an altitude readout, clouds, stars and booster separation.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff;--shade:#1d1650;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--shade);color:var(--ink);font-family:"Pixelify Sans",system-ui,sans-serif}
+body{margin:0;background:var(--shade);color:var(--ink);font-family:Nunito,system-ui,sans-serif;font-weight:500;-webkit-font-smoothing:antialiased}
 canvas{image-rendering:pixelated;position:fixed;inset:0;width:100%;height:100%}
 #track{height:1450vh;position:relative}
-#hud{position:fixed;left:6vw;top:calc(24px + env(safe-area-inset-top,0px));text-shadow:0 1px 8px var(--shade);pointer-events:none;max-width:min(18rem,max(9rem,calc(50vw - 48px)))}
-#alt{font-size:clamp(2rem,7vw,3.5rem);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-#layer{font-weight:700;margin:.2rem 0}
-#note{line-height:1.5;margin:0;font-size:.9rem}
-#open{position:fixed;right:6vw;top:calc(24px + env(safe-area-inset-top,0px));color:#fff;font-weight:700;font-size:1.2rem;text-shadow:0 1px 8px #1d1650}
+#hud{box-sizing:border-box;min-width:min-content;padding:12px 14px;border-radius:16px;background:#1d1650c7;border:2px solid #c99bf0;position:fixed;left:4vw;top:calc(24px + env(safe-area-inset-top,0px));text-shadow:none;pointer-events:none;max-width:min(22rem,max(11rem,calc(58vw - 20px)))}
+#alt{font-size:clamp(1.5rem,5vw,2.25rem);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#layer{font-size:1.25rem;font-weight:800;margin:.2rem 0}
+#note{line-height:1.45;margin:0;font-size:1.05rem}
+#open{padding:10px 16px;border-radius:16px;background:#1d1650c7;border:2px solid #c99bf0;text-decoration:none;position:fixed;right:4vw;top:calc(24px + env(safe-area-inset-top,0px));color:#fff;font-weight:800;font-size:1.35rem}
 dialog{box-sizing:border-box;width:min(30rem,94vw);max-height:90%;overflow:auto;overscroll-behavior:contain;background:#1d1650;color:#fff;border:4px solid #ff9bd5;padding:1.2rem;font-family:inherit}
 dialog::backdrop{background:#080620cc}
 fieldset{border:0;padding:0;margin:0 0 1rem}legend{font-weight:700;color:#ff9bd5}
-label{display:block;margin-top:.6rem;font-size:.9rem}
-input,select,textarea,button{box-sizing:border-box;font:inherit;font-size:1rem;padding:.5rem;border:2px solid #8fa8e8;background:#fff;color:#1d1650}
+label{display:block;margin-top:.6rem;font-size:1.05rem}
+input,select,textarea,button{box-sizing:border-box;font:inherit;font-size:1.1rem;padding:.5rem;border:2px solid #8fa8e8;background:#fff;color:#1d1650}
 input,select,textarea{width:100%}button{margin-right:.5rem;cursor:pointer}[hidden]{display:none}
 </style>
 </head>
@@ -82,10 +82,26 @@ const R=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(Math.round(a),Math.round(b),M
 // one art pixel is about 3-4 screen pixels
 function size(){const u=Math.max(2,Math.min(innerWidth/150,innerHeight/190));W=c.width=Math.ceil(innerWidth/u);H=c.height=Math.ceil(innerHeight/u)}
 function blob(col,cx,cy,r){for(let y=-r;y<=r;y+=2){const w=Math.round(Math.sqrt(r*r-y*y)/2)*2;R(col,cx-w,cy+y,w*2,2)}}
-function cloud(cx,cy,r){const q=[[0,0,1],[-.9,.4,.7],[.9,.35,.75],[.3,-.6,.6]];
-[['#ffc9a8',0,-3],['#ee8fd0',0,0],['#a979dc',2,4]].forEach(l=>q.forEach(b=>blob(l[0],cx+b[0]*r+l[1],cy+b[1]*r+l[2],Math.round(b[2]*r))))}
-function hills(col,base,amp,seed){for(let i=0;i<W;i+=2){const edge=Math.abs(i/W-.5)*2;
-const h=amp*edge*edge+((Math.sin(i*.11+seed)+Math.sin(i*.29+seed*2))*3|0)+8;R(col,i,base-h,2,h+400)}}
+// wispy ribbon reaching in from a screen edge and ending in a curl
+function wisp(sx,sy,len,rc,th,dir,col,seed){
+for(let i=0;i<=len;i++){const f=i/len,y=sy+Math.sin((1-f)*5+seed)*5*(1-f),h=Math.max(2,Math.round(th*(.5+.5*f)));
+if((i+seed*3)%13<11)R(col,sx-dir*(len-i),y-h/2,2,h)}
+for(let a=0;a<9.4;a+=.12){const an=Math.PI/2-dir*a,d=rc*(1-a/12),h=Math.max(1,Math.round(th*(1-a/11)));
+R(col,sx+Math.cos(an)*d,sy-rc+Math.sin(an)*d,h,h)}}
+function cloud(cx,cy,r){const dir=cx<W/2?1:-1,tip=cx+dir*r*1.7,len=r*1.7+12;
+wisp(tip,cy+5,len,r*.7,6,dir,'#a979dc',1);
+wisp(tip,cy+2,len,r*.64,4,dir,'#ee8fd0',1);
+wisp(tip,cy,len,r*.58,2,dir,'#fff4fb',1);
+wisp(tip-dir*r*.7,cy-r*.8,len-r*.7,r*.4,3,dir,'#ffc9a8',4);
+wisp(tip-dir*r*.45,cy+r*.75,len-r*.45,r*.32,3,dir,'#c99bf0',2)}
+// pointed, snow-capped peaks with flowing strokes down their slopes
+function hills(col,base,amp,seed){const lines=seed===1?['#c99bf0','#ee8fd0']:['#4a4490','#7a55a8'];
+const peaks=seed===1?[[.06,1],[.25,.7],[.77,.75],[.94,.95]]:[[0,.9],[.17,.65],[.84,.7],[1,1]];
+for(let i=0;i<W;i+=2){let h=4,cap=0,side=0;
+for(const [f,s] of peaks){const d=i-f*W,v=seed===1?amp*s-Math.abs(d)*1.15:amp*s*Math.exp(-Math.pow(d/(amp*s*.75),2));if(v>h){h=v;cap=amp*s*.68;side=d}}
+const y=base-h-8-Math.sin(i*.21+seed*2)*1.5;R(col,i,y,2,base-y+400);
+for(let k=1;k<9;k++)if((i/2+k*5)%11<8)R(lines[k%2],i,y+k*6+Math.sin(i*.16+k*1.3+seed)*2,2,1);
+if(seed===1&&cap&&h>cap)R(side>0?'#cdbdf2':'#fff4fb',i,y,2,h-cap+2+(i/2%3)*2)}}
 // half-width bands, centred on the rocket, with a shaded right side
 const B=(y,h,w,col='#f4f4fa')=>{R('#1d1650',-w-1,y,w*2+2,h);R(col,-w,y,w*2,h);R(col==='#f4f4fa'?'#c3c6e0':'#2b2b45',w-3,y,3,h)};
 const taper=(y,h,w1,w2)=>{for(let i=0;i<h;i++)B(y+i,1,Math.round(lerp(w1,w2,i/h)))};
@@ -135,7 +151,14 @@ for(let n=0;n<24;n++){const f=n/23*2,j=f<1?0:1;R(`rgb(${mix(sky[j],sky[j+1],f-j)
 x.globalAlpha=.35+.65*clamp(p*2);
 stars.forEach(s=>{const y=(s[1]*H+p*H*s[2])%H,a=s[0]*W;R('#fff',a,y,1,1);if(s[2]>.9){R('#fff',a-1,y,3,1);R('#fff',a,y-1,1,3)}});
 x.globalAlpha=1;
+// round stars ringed with short brush dabs
+[[.86,.16,9],[.64,.07,6],[.09,.41,7],[.92,.46,6],[.2,.57,5]].forEach(([fx,fy,r],n)=>{const sx=fx*W,sy=(fy*H+p*H*[.5,.8,.35,.65,.9][n]+r)%(H+r*2)-r,turn=calm?0:t/3000*(n%2?1:-1);
+// the upper right star is gone from the Kármán line onward
+x.globalAlpha=n===3?1-clamp((p-.7)*20):1;
+[[r,'#ffd98a',18],[r*.68,'#fff0c0',12]].forEach(([d,col,num])=>{for(let k=0;k<num;k++){const an=k*6.283/num+turn;R(col,sx+Math.cos(an)*d,sy+Math.sin(an)*d,k%2?2:1,1)}});
+blob('#ffc75a',sx,sy,Math.max(2,Math.round(r*.4)));blob('#fff8dc',sx,sy,2);x.globalAlpha=1});
 // clouds sweep downward
+
 if(p<.6)for(let n=0;n<10;n++){const y=H*(.5-n*.28)+p*H*6;if(y>-60&&y<H+60)cloud((n%2?.04:.96)*W,y,16+n%3*5)}
 const e=clamp((p-.65)*3);
 if(e){const k=clamp(m/.6),r=Math.max(9,Math.round(W*1.3*Math.pow(9/(W*1.3),k))),cx=lerp(W/2,W*.18,k),y=lerp(H*(1.15-.25*e),H*.84,k)+r;
