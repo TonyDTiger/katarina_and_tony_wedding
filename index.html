@@ -13,10 +13,12 @@ body{margin:0;background:var(--shade);color:var(--ink);font-family:Nunito,system
 canvas{image-rendering:pixelated;position:fixed;inset:0;width:100%;height:100%}
 #track{height:1450vh;position:relative}
 #hud{box-sizing:border-box;min-width:min-content;padding:12px 14px;border-radius:16px;background:#1d1650c7;border:2px solid #c99bf0;position:fixed;left:4vw;top:calc(24px + env(safe-area-inset-top,0px));text-shadow:none;pointer-events:none;max-width:min(22rem,max(11rem,calc(58vw - 20px)))}
-#alt{font-size:clamp(1.5rem,5vw,2.25rem);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#alt{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #layer{font-size:1.25rem;font-weight:800;margin:.2rem 0}
 #note{line-height:1.45;margin:0;font-size:1.05rem}
 #open{padding:10px 16px;border-radius:16px;background:#1d1650c7;border:2px solid #c99bf0;text-decoration:none;position:fixed;right:4vw;top:calc(24px + env(safe-area-inset-top,0px));color:#fff;font-weight:800;font-size:1.35rem}
+#music{position:fixed;left:4vw;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:52px;height:52px;padding:9px;border-radius:0;z-index:5;background:none;color:#e8e8ee;border:0;filter:drop-shadow(2px 2px 0 #1d1650);margin:0}
+#music svg{display:block;width:100%;height:100%}#music[aria-label="Unmute music"] .on,#music[aria-label="Mute music"] .off{display:none}
 dialog{box-sizing:border-box;width:min(30rem,94vw);max-height:90%;overflow:auto;overscroll-behavior:contain;background:#1d1650;color:#fff;border:4px solid #ff9bd5;padding:1.2rem;font-family:inherit}
 dialog::backdrop{background:#080620cc}
 fieldset{border:0;padding:0;margin:0 0 1rem}legend{font-weight:700;color:#ff9bd5}
@@ -29,6 +31,20 @@ input,select,textarea{width:100%}button{margin-right:.5rem;cursor:pointer}[hidde
 <canvas id="c" aria-label="A rocket climbing from the ground into space"></canvas>
 <div id="track"></div>
 <div id="hud" aria-live="polite"><div id="alt"></div><p id="layer"></p><p id="note"></p></div>
+<audio id="song" src="Savefile_Halo.mp3" preload="auto"></audio>
+<button type="button" id="music" aria-label="Unmute music"><svg viewBox="0 0 12 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 3h3v4H0zM3 2h1v6H3zM4 1h1v8H4zM5 0h1v10H5z"/><path class="on" d="M7 3h1v4H7zM9 1h1v1H9zM10 2h1v6h-1zM9 8h1v1H9z"/><path class="off" d="M7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM11 7h1v1h-1zM11 3h1v1h-1zM10 4h1v1h-1zM8 6h1v1H8zM7 7h1v1H7z"/></svg></button>
+<script>
+{const a=document.getElementById('song'),b=document.getElementById('music');let touched=false;
+const show=()=>b.setAttribute('aria-label',a.paused||a.muted?'Unmute music':'Mute music');
+const start=e=>{if(!touched&&!b.contains(e.target)&&a.paused)a.play().then(()=>touched=true).catch(()=>{})};
+['click','touchend','keydown'].forEach(n=>addEventListener(n,start));
+b.onclick=()=>{touched=true;if(a.paused){a.muted=false;a.play().catch(()=>{})}else a.muted=!a.muted};
+a.onplay=a.onpause=a.onended=a.onvolumechange=show;
+// keep the button visible even if the audio file fails to load
+a.onerror=()=>b.title='Music file not found';
+// try right away; most browsers wait for a tap
+a.play().then(()=>touched=true).catch(()=>{})}
+</script>
 <a id="open" href="#rsvp">RSVP</a>
 <dialog id="dlg" aria-label="RSVP">
 <form id="f">
